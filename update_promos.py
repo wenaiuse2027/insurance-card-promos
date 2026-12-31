@@ -62,10 +62,9 @@ def fetch_promos_for_batch(client, banks_batch: list, today_str: str) -> list:
    - end_date: 結束日期 "YYYY-MM-DD"
    - status: "active"
 """
-
-    # 加入重試機制，遇到 429 限流時自動等待再重試
+    # 加入重試機制，遇到 429 限流時自動等待再重試（最多 2 次，避免卡太久）
     response = None
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             response = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
@@ -79,11 +78,12 @@ def fetch_promos_for_batch(client, banks_batch: list, today_str: str) -> list:
         except Exception as e:
             err_msg = str(e)
             if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
-                wait_sec = 30 * (attempt + 1)
-                print(f"  -> 觸發 API 頻率限制 (429)，等待 {wait_sec} 秒後重試（第 {attempt + 1}/3 次）...")
+                wait_sec = 20 * (attempt + 1)
+                print(f"  -> 觸發 API 頻率限制 (429)，等待 {wait_sec} 秒後重試（第 {attempt + 1}/2 次）...", flush=True)
                 time.sleep(wait_sec)
             else:
-                raise e
+                print(f"  -> 發生錯誤，略過此批次：{err_msg}", flush=True)
+                return []
 
     if not response or not response.text:
         return []
@@ -91,11 +91,11 @@ def fetch_promos_for_batch(client, banks_batch: list, today_str: str) -> list:
     try:
         data = extract_json_array(response.text)
         if isinstance(data, list):
-            print(f"  -> 批次 {banks_batch} 成功取得 {len(data)} 筆資料")
+            print(f"  -> 批次 {banks_batch} 成功取得 {len(data)} 筆資料", flush=True)
             return data
         return []
     except Exception as e:
-        print(f"批次 {banks_batch} JSON 解析失敗: {e}")
+        print(f"批次 {banks_batch} JSON 解析失敗: {e}", flush=True)
         return []
 
 
@@ -104,18 +104,18 @@ def fetch_promos_with_gemini(today_str: str) -> list:
     if not api_key:
         raise ValueError("缺少 GEMINI_API_KEY 環境變數，請在 GitHub Secrets 中設定。")
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"timeout": 60})
     all_results = []
     batch_size = 5  # 調回每批 5 間銀行（共 6 次請求），避免撞到免費方案限制
 
     for i in range(0, len(ALL_BANKS), batch_size):
         batch = ALL_BANKS[i:i + batch_size]
-        print(f"正在查詢第 {i // batch_size + 1} 批：{', '.join(batch)}")
+        print(f"正在查詢第 {i // batch_size + 1} 批：{', '.join(batch)}", flush=True)
         batch_data = fetch_promos_for_batch(client, batch, today_str)
         all_results.extend(batch_data)
         # 若還有下一批，先休息 15 秒避免觸發每分鐘請求上限
         if i + batch_size < len(ALL_BANKS):
-            print("  -> 休息 15 秒後繼續下一批...")
+            print("  -> 休息 15 秒後繼續下一批...", flush=True)
             time.sleep(15)
 
     if len(all_results) == 0:
