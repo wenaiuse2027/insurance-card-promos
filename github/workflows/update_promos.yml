@@ -1,0 +1,41 @@
+name: Auto Update Credit Card Promos
+
+on:
+  schedule:
+    # 台灣時間每月 1 號、15 號、28-31 號早上 08:00 (UTC 00:00)
+    - cron: '0 0 1,15,28-31 * *'
+  workflow_dispatch: # 支援手動一鍵觸發
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run update script (check month-end & update data.json)
+        run: |
+          python -c "
+          import datetime, json
+          today = datetime.date.today()
+          tomorrow = today + datetime.timedelta(days=1)
+          # 僅在 1 號、15 號或當月最後一天執行
+          if today.day in (1, 15) or tomorrow.day == 1:
+              print(f'執行自動更新：{today}')
+              # 在此呼叫你的爬蟲或 AI 解析腳本，將結果寫入 data.json
+          else:
+              print('今日非排程更新日，略過。')
+          "
+
+      - name: Commit and push updated data.json
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json || true
+          git commit -m "chore: auto update promos [skip ci]" || exit 0
+          git push
