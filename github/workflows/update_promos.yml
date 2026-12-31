@@ -4,7 +4,10 @@ on:
   schedule:
     # 台灣時間每月 1 號、15 號、28-31 號早上 08:00 (UTC 00:00)
     - cron: '0 0 1,15,28-31 * *'
-  workflow_dispatch: # 支援手動一鍵觸發
+  workflow_dispatch: # 支援在 GitHub Actions 頁面手動一鍵測試執行
+
+permissions:
+  contents: write
 
 jobs:
   update-data:
@@ -18,19 +21,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run update script (check month-end & update data.json)
-        run: |
-          python -c "
-          import datetime, json
-          today = datetime.date.today()
-          tomorrow = today + datetime.timedelta(days=1)
-          # 僅在 1 號、15 號或當月最後一天執行
-          if today.day in (1, 15) or tomorrow.day == 1:
-              print(f'執行自動更新：{today}')
-              # 在此呼叫你的爬蟲或 AI 解析腳本，將結果寫入 data.json
-          else:
-              print('今日非排程更新日，略過。')
-          "
+      - name: Install dependencies
+        run: pip install google-genai
+
+      - name: Run update_promos.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # 若為手動觸發 (workflow_dispatch)，強制執行更新
+          FORCE_UPDATE: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+        run: python update_promos.py
 
       - name: Commit and push updated data.json
         run: |
