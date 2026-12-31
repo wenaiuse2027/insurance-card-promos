@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>信用卡繳保費優惠與登錄查詢</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 平滑捲動與自訂捲軸 */
+    html { scroll-behavior: smooth; }
+    .modal-enter { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    /* 避免手機橫向捲動 */
+    body { overflow-x: hidden; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與狀態列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- 標題與副標題 -->
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">信用卡繳保費優惠與登錄查詢</h1>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">快速查詢保險公司專屬活動與各卡別本身分期/回饋優惠</p>
+        </div>
+
+        <!-- 狀態資訊與管理員按鈕 -->
+        <div class="flex flex-wrap items-center gap-3 md:justify-end">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 text-xs text-slate-600 bg-slate-100/80 px-3 py-2 rounded-xl border border-slate-200/60">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+              <span>最後更新：<strong id="lastUpdatedDisplay" class="text-slate-800">2026/12/31</strong></span>
+            </div>
+            <div class="hidden sm:block w-px h-3 bg-slate-300"></div>
+            <div class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>下次自動更新：<strong class="text-slate-800">2027/01/01</strong> (每月 1 號、15 號、月底)</span>
+            </div>
+          </div>
+
+          <!-- 管理員登入 / 登出按鈕 -->
+          <button id="adminToggleBtn" class="text-xs font-medium text-slate-500 hover:text-brand-700 bg-white hover:bg-brand-50 border border-slate-200 hover:border-brand-200 px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span id="adminBtnText">管理員登入</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 管理員專屬工具列 (登入後顯示) -->
+  <section id="adminToolbar" class="hidden bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-sm">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">管理模式</span>
+          <span class="text-slate-300">所有修改將自動儲存於瀏覽器 <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">localStorage</code></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="addPromoBtn" class="px-3 py-1.5 text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            新增優惠
+          </button>
+
+          <button id="exportJsonBtn" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            匯出 JSON
+          </button>
+
+          <label class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            匯入 JSON
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          </label>
+
+          <button id="cleanupExpiredBtn" class="px-3 py-1.5 text-xs font-medium bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            一鍵下架過期活動
+          </button>
+
+          <button id="openGithubGuideBtn" class="px-3 py-1.5 text-xs font-medium bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+            GitHub 自動更新設定
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- 頂部顯眼警語公告列 -->
+    <div class="mb-5 bg-amber-50 border border-amber-200/90 text-amber-900 rounded-2xl px-4 py-3 flex items-start sm:items-center gap-2.5 shadow-sm">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <p class="text-xs sm:text-sm font-medium leading-relaxed">
+        提醒：<strong>銀行保有解釋權，若活動有變動或未盡事宜，以銀行最新公告為準。</strong>
+      </p>
+    </div>
+
+    <!-- 篩選與搜尋列 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-6">
+      <!-- 類別頁籤切換 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div class="flex flex-wrap gap-2" role="tablist">
+          <button data-source="all" class="source-tab px-4 py-2 text-sm font-medium rounded-xl bg-brand-600 text-white shadow-sm transition cursor-pointer">
+            全部優惠
+          </button>
+          <button data-source="company_promo" class="source-tab px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+            公司專屬活動
+          </button>
+          <button data-source="card_default" class="source-tab px-4 py-2 text-sm font-medium rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+            各卡別本身優惠
+          </button>
+        </div>
+
+        <!-- 隱藏已過期切換 (已移除：前台嚴格自動隱藏已結束活動) -->
+        <div class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          僅顯示最新進行中活動
+        </div>
+      </div>
+
+      <!-- 下拉篩選與關鍵字搜尋 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-4">
+        <div class="lg:col-span-3">
+          <label for="bankFilter" class="block text-xs font-medium text-slate-500 mb-1">銀行篩選</label>
+          <select id="bankFilter" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            <option value="all">全部銀行</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3">
+          <label for="benefitTypeFilter" class="block text-xs font-medium text-slate-500 mb-1">優惠類型</label>
+          <select id="benefitTypeFilter" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+            <option value="all">全部類型</option>
+            <option value="installment">分期 0 利率</option>
+            <option value="cashback">現金回饋 / 點數</option>
+            <option value="both">分期 + 回饋</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-6">
+          <label for="searchInput" class="block text-xs font-medium text-slate-500 mb-1">關鍵字搜尋</label>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" id="searchInput" placeholder="搜尋卡名、銀行、門檻、上限或備註（例：J卡、12期、免登錄）..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結果統計 -->
+    <div class="flex items-center justify-between mb-4 px-1">
+      <p class="text-sm text-slate-600">
+        共找到 <strong id="resultCount" class="text-slate-900 font-semibold">0</strong> 筆優惠活動
+      </p>
+      <p class="text-xs text-slate-400">基準日期：2026-12-31</p>
+    </div>
+
+    <!-- 優惠卡片清單 (響應式 Grid) -->
+    <section id="promoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- 由 JavaScript 動態渲染 -->
+    </section>
+
+    <!-- 查無資料空狀態 -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200 border-dashed">
+      <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <h3 class="text-base font-semibold text-slate-700">目前尚無符合條件的進行中優惠</h3>
+      <p class="text-sm text-slate-500 mt-1">該銀行可能尚未上架新活動，或請試著調整篩選條件與關鍵字。</p>
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 space-y-1.5">
+      <p class="font-medium text-slate-600">銀行保有解釋權，若活動有變動或未盡事宜，以銀行最新公告為準。</p>
+      <p>信用卡繳保費優惠與登錄查詢系統</p>
+    </div>
+  </footer>
+
+  <!-- ================= Modal 區塊 ================= -->
+
+  <!-- 1. 管理員登入 Modal -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 modal-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-900">管理員登入</h2>
+        <button class="close-modal text-slate-400 hover:text-slate-600 cursor-pointer" data-target="loginModal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+        個人專用後台，預設密碼為 <code class="font-bold text-brand-700">8888</code>。<br />
+        （如需變更密碼，請直接修改程式碼中的 <code class="text-slate-700">ADMIN_PASSWORD</code> 常數）
+      </p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="adminPasswordInput" class="block text-sm font-medium text-slate-700 mb-1">請輸入管理密碼</label>
+          <input type="password" id="adminPasswordInput" placeholder="輸入密碼..." required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <p id="loginErrorMsg" class="hidden text-xs text-rose-600 mt-1.5">密碼錯誤，請重新輸入。</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer" data-target="loginModal">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition cursor-pointer">登入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 新增 / 編輯優惠 Modal -->
+  <div id="promoFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 modal-enter my-8">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+        <h2 id="promoFormTitle" class="text-lg font-bold text-slate-900">新增優惠活動</h2>
+        <button class="close-modal text-slate-400 hover:text-slate-600 cursor-pointer" data-target="promoFormModal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="promoForm" class="space-y-4">
+        <input type="hidden" id="promoIdInput" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="bankNameInput" class="block text-xs font-semibold text-slate-700 mb-1">銀行名稱 *</label>
+            <select id="bankNameInput" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+              <!-- 由 JavaScript 動態填入 29 家主要發卡銀行 -->
+            </select>
+          </div>
+          <div>
+            <label for="cardNameInput" class="block text-xs font-semibold text-slate-700 mb-1">卡片名稱 *</label>
+            <input type="text" id="cardNameInput" required placeholder="例：J 卡 / 全卡友" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="thresholdCapInput" class="block text-xs font-semibold text-slate-700 mb-1">單筆門檻 / 回饋上限（選填）</label>
+          <input type="text" id="thresholdCapInput" placeholder="例：單筆滿 3,000 元 / 回饋上限 500 元" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="promoSourceInput" class="block text-xs font-semibold text-slate-700 mb-1">優惠來源 *</label>
+            <select id="promoSourceInput" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+              <option value="company_promo">公司專屬活動</option>
+              <option value="card_default">各卡別本身優惠</option>
+            </select>
+          </div>
+          <div>
+            <label for="benefitTypeInput" class="block text-xs font-semibold text-slate-700 mb-1">優惠類型 *</label>
+            <select id="benefitTypeInput" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+              <option value="installment">分期 0 利率</option>
+              <option value="cashback">現金回饋 / 點數</option>
+              <option value="both">分期 + 回饋</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="benefitDetailInput" class="block text-xs font-semibold text-slate-700 mb-1">優惠內容詳情 *</label>
+          <textarea id="benefitDetailInput" rows="3" required placeholder="例：單筆滿 3,000 元享 12 期 0 利率，或選 0.5% 回饋無上限。需於扣款後完成登錄。" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="startDateInput" class="block text-xs font-semibold text-slate-700 mb-1">開始日期 *</label>
+            <input type="date" id="startDateInput" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="endDateInput" class="block text-xs font-semibold text-slate-700 mb-1">結束日期 *</label>
+            <input type="date" id="endDateInput" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="regUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">活動登錄連結（選填，留空即顯示「免登錄」）</label>
+          <input type="url" id="regUrlInput" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer" data-target="promoFormModal">取消</button>
+          <button type="submit" class="px-5 py-2 text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition cursor-pointer">儲存活動</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. GitHub Actions 自動更新設定說明 Modal -->
+  <div id="githubGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 modal-enter my-8">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900">GitHub Actions 自動更新排程設定</h2>
+        <button class="close-modal text-slate-400 hover:text-slate-600 cursor-pointer" data-target="githubGuideModal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm text-slate-600">
+        <p>你可以將本網站部署至 <strong>GitHub Pages</strong>，並在專案目錄中建立 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">.github/workflows/update_promos.yml</code>，即可於<strong>每月 1 號、15 號、月底（台灣時間早上 08:00）</strong>自動執行更新腳本，產出最新的 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">data.json</code>。</p>
+
+        <div class="relative">
+          <button id="copyYamlBtn" class="absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition cursor-pointer">
+            複製 YAML
+          </button>
+          <pre id="yamlCodeBlock" class="bg-slate-900 text-slate-100 text-xs p-4 rounded-xl overflow-x-auto leading-relaxed">name: Auto Update Credit Card Promos
+
+on:
+  schedule:
+    # 台灣時間每月 1 號、15 號、28-31 號早上 08:00 (UTC 00:00)
+    - cron: '0 0 1,15,28-31 * *'
+  workflow_dispatch: # 支援手動一鍵觸發
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run update script (check month-end & update data.json)
+        run: |
+          python -c "
+          import datetime, json
+          today = datetime.date.today()
+          tomorrow = today + datetime.timedelta(days=1)
+          # 僅在 1 號、15 號或當月最後一天執行
+          if today.day in (1, 15) or tomorrow.day == 1:
+              print(f'執行自動更新：{today}')
+              # 在此呼叫你的爬蟲或 AI 解析腳本，將結果寫入 data.json
+          else:
+              print('今日非排程更新日，略過。')
+          "
+
+      - name: Commit and push updated data.json
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json || true
+          git commit -m "chore: auto update promos [skip ci]" || exit 0
+          git push</pre>
+        </div>
+
+        <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+          提示：你也可以隨時在本後台點擊「<strong>匯出 JSON</strong>」備份目前所有活動資料，或是將外部更新好的 <code class="text-slate-700">data.json</code> 透過「<strong>匯入 JSON</strong>」直接覆蓋。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition">
+    <span id="toastMessage">操作成功</span>
+  </div>
+
+  <script>
+    // ================= 設定與常數 =================
+    const ADMIN_PASSWORD = '8888'; // 管理員預設密碼，可自行修改
+    const STORAGE_KEY = 'insurance_credit_card_promos_v2';
+    const UPDATED_AT_KEY = 'insurance_credit_card_updated_at_v2';
+    const TODAY_STR = '2026-12-31'; // 基準日期，對應目前系統時間
+
+    // 台灣 29 家主要發卡銀行完整清單
+    const ALL_BANKS = [
+      '台北富邦', '國泰世華', '台新銀行', '中國信託', '玉山銀行',
+      '星展銀行', '永豐銀行', '聯邦銀行', '第一銀行', '華南銀行',
+      '彰化銀行', '兆豐銀行', '台灣企銀', '合作金庫', '臺灣銀行',
+      '土地銀行', '元大銀行', '凱基銀行', '遠東商銀', '上海商銀',
+      '新光銀行', '渣打銀行', '滙豐銀行', '樂天信用卡', '王道銀行',
+      '安泰銀行', '陽信銀行', '台中銀行', '三信商銀'
+    ];
+
+    // 內建 29 家銀行 2027 年初進行中示範資料
+    const DEFAULT_PROMOS = [
+      { id: 'b01', bank_name: '台北富邦', card_name: '富邦 J 卡', promo_type: 'card_default', benefit_type: 'both', threshold_cap: '單筆滿 3,000 元 / 回饋無上限', benefit_detail: '保費享 0.5% 回饋無上限，或選擇單筆滿 3,000 元享最高 12 期 0 利率（二擇一）。需於扣款後完成登錄。', registration_url: 'https://card.fubon.com/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b02', bank_name: '國泰世華', card_name: 'CUBE 卡 / 全卡友', promo_type: 'company_promo', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 滿 3 萬享 12 期', benefit_detail: '【保險公司專屬】單筆保費滿 3,000 元享 3、6 期 0 利率，滿 30,000 元最高享 12 期 0 利率。', registration_url: 'https://www.cathaybk.com.tw/', start_date: '2026-12-01', end_date: '2027-03-31', status: 'active' },
+      { id: 'b03', bank_name: '台新銀行', card_name: '台新全卡友', promo_type: 'company_promo', benefit_type: 'cashback', threshold_cap: '單筆滿 20,000 元 / 最高送 1,200 元', benefit_detail: '【保險公司專屬】一次付清保費單筆滿 20,000 元送 200 元刷卡金；滿 100,000 元加碼送 1,200 元。', registration_url: 'https://www.taishinbank.com.tw/', start_date: '2026-12-01', end_date: '2027-01-31', status: 'active' },
+      { id: 'b04', bank_name: '中國信託', card_name: 'LINE Pay 卡 / 全卡友', promo_type: 'company_promo', benefit_type: 'both', threshold_cap: '單筆滿 10,000 元 / 抽 1,000 點', benefit_detail: '【保險公司專屬】單筆滿 10,000 元享 6 期 0 利率，登錄再抽 1,000 點 LINE POINTS。', registration_url: 'https://www.ctbcbank.com/', start_date: '2026-11-01', end_date: '2027-02-28', status: 'active' },
+      { id: 'b05', bank_name: '玉山銀行', card_name: 'Pi 拍錢包信用卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '代扣繳保費享 1% P幣回饋無上限，免登錄直接入帳，適合大額保費繳納。', registration_url: '', start_date: '2026-01-01', end_date: '2027-03-31', status: 'active' },
+      { id: 'b06', bank_name: '星展銀行', card_name: 'eco 永續卡', promo_type: 'card_default', benefit_type: 'both', threshold_cap: '單筆滿 5,000 元 / 回饋無上限', benefit_detail: '保費享 1.2% 現金積點回饋或分期 0 利率最高 12 期（依活動登錄擇一）。', registration_url: 'https://www.dbs.com.tw/', start_date: '2027-01-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b07', bank_name: '永豐銀行', card_name: '保倍卡', promo_type: 'card_default', benefit_type: 'both', threshold_cap: '單筆滿 3,000 元 / 回饋無上限', benefit_detail: '保費享 1.2% 現金回饋無上限免登錄；或單筆滿 3,000 元享 3 期 0 利率。', registration_url: '', start_date: '2026-01-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b08', bank_name: '聯邦銀行', card_name: '賴點卡 / 全卡友', promo_type: 'card_default', benefit_type: 'both', threshold_cap: '單筆滿 10,000 元 / 上限 300 元', benefit_detail: '單筆滿 10,000 元享最高 12 期 0 利率，或一次付清享 1% LINE POINTS 回饋。', registration_url: 'https://card.ubot.com.tw/', start_date: '2026-12-01', end_date: '2027-03-31', status: 'active' },
+      { id: 'b09', bank_name: '第一銀行', card_name: 'iLEO / 全卡友', promo_type: 'company_promo', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 12 期', benefit_detail: '保費單筆滿 3,000 元登錄享 3、6、12 期 0 利率，免手續費。', registration_url: 'https://card.firstbank.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b10', bank_name: '華南銀行', card_name: '享利樂活 Combo 卡', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 12 期', benefit_detail: '保費單筆滿 3,000 元登錄享 3、6、12 期 0 利率。', registration_url: 'https://www.hncb.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b11', bank_name: '彰化銀行', card_name: 'My 樂現金回饋卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 上限 500 元', benefit_detail: '扣繳保費享 0.5% 現金回饋，免登錄直接折抵次期帳單。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b12', bank_name: '兆豐銀行', card_name: '利多御璽卡 / 全卡友', promo_type: 'company_promo', benefit_type: 'installment', threshold_cap: '單筆滿 6,000 元 / 最高 12 期', benefit_detail: '單筆保費滿 6,000 元登錄享最高 12 期 0 利率。', registration_url: 'https://www.megabank.com.tw/', start_date: '2026-12-01', end_date: '2027-03-31', status: 'active' },
+      { id: 'b13', bank_name: '台灣企銀', card_name: '永續生活卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費一般消費享 0.5% 現金回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b14', bank_name: '合作金庫', card_name: '漢來美食 / 全卡友', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 6 期', benefit_detail: '扣繳保費單筆滿 3,000 元登錄享 3、6 期 0 利率。', registration_url: 'https://www.tcb-bank.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b15', bank_name: '臺灣銀行', card_name: '綠行卡 / 全卡友', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內代扣繳保費享 0.6% 現金回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b16', bank_name: '土地銀行', card_name: 'JCB 晶緻卡 / 全卡友', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 5,000 元 / 最高 6 期', benefit_detail: '單筆保費滿 5,000 元致電或線上登錄享 3、6 期 0 利率。', registration_url: 'https://www.landbank.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b17', bank_name: '元大銀行', card_name: '鑽金智富卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '保費享 1.2% 鑽金紅利回饋無上限，免登錄自動入帳。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b18', bank_name: '凱基銀行', card_name: '魔 BUY 卡 / 全卡友', promo_type: 'company_promo', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 12 期', benefit_detail: '單筆保費滿 3,000 元登錄享 3、6、12 期 0 利率。', registration_url: 'https://www.kgibank.com.tw/', start_date: '2026-12-01', end_date: '2027-03-31', status: 'active' },
+      { id: 'b19', bank_name: '遠東商銀', card_name: '樂家+卡 / 全卡友', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 12 期', benefit_detail: '單筆保費滿 3,000 元線上登錄享最高 12 期 0 利率。', registration_url: 'https://www.feib.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b20', bank_name: '上海商銀', card_name: '小小兵回饋卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費一次付清享 1% 現金回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b21', bank_name: '新光銀行', card_name: '寰宇現金回饋卡', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 12,000 元 / 最高 12 期', benefit_detail: '不限金額保費享 3 期 0 利率，單筆滿 12,000 元最高享 12 期 0 利率，需登錄。', registration_url: 'https://www.skbank.com.tw/', start_date: '2026-07-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b22', bank_name: '渣打銀行', card_name: '現金回饋御璽卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費扣繳享 0.5%～1% 現金回饋，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b23', bank_name: '滙豐銀行', card_name: '現金回饋御璽卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費扣繳享 1.22% 現金積點回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b24', bank_name: '樂天信用卡', card_name: '樂天 JCB 卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費代扣享 1% 現金回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b25', bank_name: '王道銀行', card_name: 'O-Bank 簽帳金融卡', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '國內保費扣繳享 1% 現金回饋無上限，免登錄直接入帳帳戶。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b26', bank_name: '安泰銀行', card_name: '分期卡', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 12 期', benefit_detail: '保費扣繳自動享 3～12 期 0 利率（依卡別設定），免逐筆登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b27', bank_name: '陽信銀行', card_name: '曜晶卡 / 全卡友', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 回饋無上限', benefit_detail: '保費扣繳享 0.6% 現金回饋無上限，免登錄。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b28', bank_name: '台中銀行', card_name: 'MySense 悠遊御璽卡', promo_type: 'card_default', benefit_type: 'installment', threshold_cap: '單筆滿 3,000 元 / 最高 6 期', benefit_detail: '保費單筆滿 3,000 元登錄享 3、6 期 0 利率。', registration_url: 'https://www.tcbbank.com.tw/', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' },
+      { id: 'b29', bank_name: '三信商銀', card_name: '三信全卡友', promo_type: 'card_default', benefit_type: 'cashback', threshold_cap: '不限金額 / 依卡片權益', benefit_detail: '尚未上架新活動（預設一般國內保費扣繳回饋，免登錄）。', registration_url: '', start_date: '2026-12-01', end_date: '2027-06-30', status: 'active' }
+    ];
+
+    // ================= 狀態管理 =================
+    let promos = [];
+    let isAdmin = false;
+    let currentSourceFilter = 'all';
+
+    // 載入資料
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          promos = JSON.parse(saved);
+        } else {
+          promos = [...DEFAULT_PROMOS];
+          saveData(false);
+        }
+        const updatedAt = localStorage.getItem(UPDATED_AT_KEY) || '2026/12/31';
+        document.getElementById('lastUpdatedDisplay').textContent = updatedAt;
+      } catch (e) {
+        promos = [...DEFAULT_PROMOS];
+      }
+    }
+
+    function saveData(updateTimestamp = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(promos));
+      if (updateTimestamp) {
+        const nowStr = '2026/12/31';
+        localStorage.setItem(UPDATED_AT_KEY, nowStr);
+        document.getElementById('lastUpdatedDisplay').textContent = nowStr;
+      }
+    }
+
+    // ================= 輔助函式 =================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function getDaysUntil(endDateStr) {
+      const today = new Date(TODAY_STR + 'T00:00:00');
+      const end = new Date(endDateStr + 'T00:00:00');
+      const diffMs = end.getTime() - today.getTime();
+      return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function getBenefitTypeBadge(type) {
+      if (type === 'installment') {
+        return '<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">分期 0 利率</span>';
+      }
+      if (type === 'cashback') {
+        return '<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">現金回饋 / 點數</span>';
+      }
+      return '<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200/70">分期 + 回饋</span>';
+    }
+
+    function getSourceBadge(source) {
+      if (source === 'company_promo') {
+        return '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200/70">公司專屬活動</span>';
+      }
+      return '<span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200">各卡別本身優惠</span>';
+    }
+
+    // 動態更新銀行下拉選單（前台篩選 & 後台表單皆包含完整 29 家銀行）
+    function populateBankFilter() {
+      const select = document.getElementById('bankFilter');
+      const formSelect = document.getElementById('bankNameInput');
+      const currentValue = select.value;
+      const mergedBanks = [...new Set([...ALL_BANKS, ...promos.map(p => p.bank_name)])];
+
+      select.innerHTML = '<option value="all">全部銀行（共 ' + mergedBanks.length + ' 家）</option>' +
+        mergedBanks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if (mergedBanks.includes(currentValue)) {
+        select.value = currentValue;
+      }
+
+      if (formSelect) {
+        formSelect.innerHTML = mergedBanks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ================= 渲染主清單 =================
+    function renderPromos() {
+      const grid = document.getElementById('promoGrid');
+      const emptyState = document.getElementById('emptyState');
+      const bankVal = document.getElementById('bankFilter').value;
+      const typeVal = document.getElementById('benefitTypeFilter').value;
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const filtered = promos.filter(p => {
+        const daysLeft = getDaysUntil(p.end_date);
+        // 嚴格自動隱藏已結束 (end_date < 今天日期) 或狀態為 expired 的活動
+        if (daysLeft < 0 || p.status === 'expired') return false;
+
+        if (currentSourceFilter !== 'all' && p.promo_type !== currentSourceFilter) return false;
+        if (bankVal !== 'all' && p.bank_name !== bankVal) return false;
+        if (typeVal !== 'all' && p.benefit_type !== typeVal) return false;
+
+        if (keyword) {
+          const text = `${p.bank_name} ${p.card_name} ${p.threshold_cap || ''} ${p.benefit_detail} ${p.registration_url ? '需登錄' : '免登錄'}`.toLowerCase();
+          if (!text.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('resultCount').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(p => {
+        const daysLeft = getDaysUntil(p.end_date);
+        const isExpiringSoon = daysLeft <= 3;
+
+        let statusBadge = '';
+        if (isExpiringSoon) {
+          statusBadge = `<span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-100 text-rose-700 border border-rose-200 animate-pulse">即將到期 (${daysLeft === 0 ? '今天截止' : `剩 ${daysLeft} 天`})</span>`;
+        }
+
+        const actionBtn = p.registration_url
+          ? `<a href="${escapeHtml(p.registration_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-sm font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm hover:shadow transition">
+              前往活動登錄
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>`
+          : `<div class="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-sm font-medium rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              免登錄直接享優惠
+            </div>`;
+
+        const thresholdRow = p.threshold_cap
+          ? `<div class="text-xs font-medium text-brand-700 bg-brand-50/70 px-2.5 py-1.5 rounded-lg border border-brand-100 mb-3">
+              門檻 / 上限：${escapeHtml(p.threshold_cap)}
+            </div>`
+          : '';
+
+        const adminActions = isAdmin
+          ? `<div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+              <button onclick="openEditModal('${p.id}')" class="flex-1 py-1.5 text-xs font-medium text-slate-600 hover:text-brand-700 bg-slate-100 hover:bg-brand-50 rounded-lg transition cursor-pointer">編輯</button>
+              <button onclick="deletePromo('${p.id}')" class="flex-1 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer">刪除</button>
+            </div>`
+          : '';
+
+        return `
+          <article class="bg-white rounded-2xl border ${isExpiringSoon ? 'border-rose-200 shadow-sm' : 'border-slate-200 shadow-sm hover:shadow-md'} p-5 flex flex-col justify-between transition">
+            <div>
+              <!-- 標籤列 -->
+              <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                ${getSourceBadge(p.promo_type)}
+                ${getBenefitTypeBadge(p.benefit_type)}
+                ${statusBadge}
+              </div>
+
+              <!-- 銀行與卡名 -->
+              <div class="mb-3">
+                <div class="text-xs font-medium text-slate-500">${escapeHtml(p.bank_name)}</div>
+                <h3 class="text-lg font-bold text-slate-900 leading-snug mt-0.5">${escapeHtml(p.card_name)}</h3>
+              </div>
+
+              ${thresholdRow}
+
+              <!-- 優惠詳情 -->
+              <p class="text-sm text-slate-700 leading-relaxed bg-slate-50/80 p-3 rounded-xl border border-slate-100 mb-4">
+                ${escapeHtml(p.benefit_detail)}
+              </p>
+            </div>
+
+            <div>
+              <!-- 活動期間 -->
+              <div class="flex items-center gap-1.5 text-xs text-slate-500 mb-3">
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>活動期間：${escapeHtml(p.start_date)} ～ ${escapeHtml(p.end_date)}</span>
+              </div>
+
+              <!-- 登錄按鈕 -->
+              ${actionBtn}
+
+              <!-- 管理員操作按鈕 -->
+              ${adminActions}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ================= 管理員與 CRUD 功能 =================
+    function toggleAdminMode(loggedIn) {
+      isAdmin = loggedIn;
+      const toolbar = document.getElementById('adminToolbar');
+      const btnText = document.getElementById('adminBtnText');
+      if (isAdmin) {
+        toolbar.classList.remove('hidden');
+        btnText.textContent = '登出管理';
+        showToast('已進入管理模式');
+      } else {
+        toolbar.classList.add('hidden');
+        btnText.textContent = '管理員登入';
+        showToast('已登出管理模式');
+      }
+      renderPromos();
+    }
+
+    window.openEditModal = function(id) {
+      const p = promos.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('promoFormTitle').textContent = '編輯優惠活動';
+      document.getElementById('promoIdInput').value = p.id;
+      document.getElementById('bankNameInput').value = p.bank_name;
+      document.getElementById('cardNameInput').value = p.card_name;
+      document.getElementById('thresholdCapInput').value = p.threshold_cap || '';
+      document.getElementById('promoSourceInput').value = p.promo_type;
+      document.getElementById('benefitTypeInput').value = p.benefit_type;
+      document.getElementById('benefitDetailInput').value = p.benefit_detail;
+      document.getElementById('startDateInput').value = p.start_date;
+      document.getElementById('endDateInput').value = p.end_date;
+      document.getElementById('regUrlInput').value = p.registration_url || '';
+      document.getElementById('promoFormModal').classList.remove('hidden');
+    };
+
+    window.deletePromo = function(id) {
+      promos = promos.filter(item => item.id !== id);
+      saveData();
+      populateBankFilter();
+      renderPromos();
+      showToast('已刪除該筆優惠活動');
+    };
+
+    // ================= 事件綁定 =================
+    function initEvents() {
+      // 類別頁籤切換
+      document.querySelectorAll('.source-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.source-tab').forEach(b => {
+            b.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+            b.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+          });
+          btn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+          currentSourceFilter = btn.dataset.source;
+          renderPromos();
+        });
+      });
+
+      // 篩選與搜尋監聽
+      document.getElementById('bankFilter').addEventListener('change', renderPromos);
+      document.getElementById('benefitTypeFilter').addEventListener('change', renderPromos);
+      document.getElementById('searchInput').addEventListener('input', renderPromos);
+
+      // 關閉 Modal 按鈕
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.target;
+          document.getElementById(targetId).classList.add('hidden');
+        });
+      });
+
+      // 管理員登入/登出按鈕
+      document.getElementById('adminToggleBtn').addEventListener('click', () => {
+        if (isAdmin) {
+          toggleAdminMode(false);
+        } else {
+          document.getElementById('adminPasswordInput').value = '';
+          document.getElementById('loginErrorMsg').classList.add('hidden');
+          document.getElementById('loginModal').classList.remove('hidden');
+        }
+      });
+
+      // 登入表單送出
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById('adminPasswordInput').value.trim();
+        if (pwd === ADMIN_PASSWORD) {
+          document.getElementById('loginModal').classList.add('hidden');
+          toggleAdminMode(true);
+        } else {
+          document.getElementById('loginErrorMsg').classList.remove('hidden');
+        }
+      });
+
+      // 新增優惠按鈕
+      document.getElementById('addPromoBtn').addEventListener('click', () => {
+        document.getElementById('promoFormTitle').textContent = '新增優惠活動';
+        document.getElementById('promoForm').reset();
+        document.getElementById('promoIdInput').value = '';
+        document.getElementById('startDateInput').value = TODAY_STR;
+        document.getElementById('promoFormModal').classList.remove('hidden');
+      });
+
+      // 儲存新增 / 編輯表單
+      document.getElementById('promoForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('promoIdInput').value;
+        const newData = {
+          id: id || 'p_' + Date.now(),
+          bank_name: document.getElementById('bankNameInput').value.trim(),
+          card_name: document.getElementById('cardNameInput').value.trim(),
+          threshold_cap: document.getElementById('thresholdCapInput').value.trim(),
+          promo_type: document.getElementById('promoSourceInput').value,
+          benefit_type: document.getElementById('benefitTypeInput').value,
+          benefit_detail: document.getElementById('benefitDetailInput').value.trim(),
+          start_date: document.getElementById('startDateInput').value,
+          end_date: document.getElementById('endDateInput').value,
+          registration_url: document.getElementById('regUrlInput').value.trim(),
+          status: 'active'
+        };
+
+        if (id) {
+          const idx = promos.findIndex(p => p.id === id);
+          if (idx !== -1) promos[idx] = newData;
+          showToast('已更新優惠活動');
+        } else {
+          promos.unshift(newData);
+          showToast('已新增優惠活動');
+        }
+
+        saveData();
+        populateBankFilter();
+        renderPromos();
+        document.getElementById('promoFormModal').classList.add('hidden');
+      });
+
+      // 一鍵下架過期活動
+      document.getElementById('cleanupExpiredBtn').addEventListener('click', () => {
+        const beforeCount = promos.length;
+        promos = promos.filter(p => getDaysUntil(p.end_date) >= 0);
+        const removed = beforeCount - promos.length;
+        saveData();
+        populateBankFilter();
+        renderPromos();
+        showToast(removed > 0 ? `已下架 ${removed} 筆過期活動` : '目前沒有已過期的活動');
+      });
+
+      // 匯出 JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(promos, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `data_${TODAY_STR}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 檔案');
+      });
+
+      // 匯入 JSON
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            if (!Array.isArray(parsed)) throw new Error('格式錯誤');
+            promos = parsed;
+            saveData();
+            populateBankFilter();
+            renderPromos();
+            showToast(`成功匯入 ${parsed.length} 筆優惠活動`);
+          } catch (err) {
+            showToast('匯入失敗：請確認檔案為正確的 JSON 陣列格式');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // 開啟 GitHub Actions 說明
+      document.getElementById('openGithubGuideBtn').addEventListener('click', () => {
+        document.getElementById('githubGuideModal').classList.remove('hidden');
+      });
+
+      // 複製 YAML (使用 execCommand 相容 iframe 環境)
+      document.getElementById('copyYamlBtn').addEventListener('click', () => {
+        const text = document.getElementById('yamlCodeBlock').innerText;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('已複製 GitHub Actions YAML 設定');
+      });
+    }
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      populateBankFilter();
+      initEvents();
+      renderPromos();
+    });
+  </script>
+</body>
+</html>
