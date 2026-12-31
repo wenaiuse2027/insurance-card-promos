@@ -104,7 +104,7 @@ def fetch_promos_with_gemini(today_str: str) -> list:
     if not api_key:
         raise ValueError("缺少 GEMINI_API_KEY 環境變數，請在 GitHub Secrets 中設定。")
 
-    client = genai.Client(api_key=api_key, http_options={"timeout": 60})
+    client = genai.Client(api_key=api_key, http_options={"timeout": 60000})
     all_results = []
     batch_size = 5  # 調回每批 5 間銀行（共 6 次請求），避免撞到免費方案限制
 
