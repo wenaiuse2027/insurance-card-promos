@@ -35,6 +35,34 @@ def extract_json_array(text: str) -> list:
 
 def fetch_promos_for_batch(client, banks_batch: list, today_str: str) -> list:
     url_hints = "\n".join(
+        f"- {bank}：{BANK_URLS[bank]}"
+        for bank in banks_batch
+        if bank in BANK_URLS
+    )
+    url_hint_section = f"\n參考官方保費優惠專頁：\n{url_hints}\n" if url_hints else ""
+
+    prompt = f"""
+你是一位台灣信用卡與保費優惠整理專家。今天日期是 {today_str}。
+請使用 Google 搜尋以下台灣銀行的「最新進行中（未過期）」信用卡繳保費優惠活動（含分期 0 利率與現金/點數回饋）：
+{', '.join(banks_batch)}
+{url_hint_section}
+整理規則（非常重要）：
+1. 若同一家銀行有多種不同卡別或不同活動（例如：全卡友分期活動、各主打卡片專屬回饋），請「完整拆解」成多筆獨立物件，禁止合併成一筆。
+2. 僅保留活動結束日期 >= {today_str} 的進行中優惠。
+3. 請直接輸出純 JSON 陣列（不要加任何其他說明文字），每個物件必須包含以下欄位：
+   - id: 唯一字串（例如 "esun_01"）
+   - bank_name: 銀行名稱（必須與清單一致）
+   - card_name: 適用卡片名稱（例如 "Pi 拍錢包信用卡" 或 "全卡友"）
+   - promo_type: "company_promo" (保險公司專屬活動) 或 "card_default" (各卡別本身優惠)
+   - benefit_type: "installment" (分期)、"cashback" (回饋) 或 "both" (兩者皆有)
+   - threshold_cap: 單筆門檻與回饋上限（例如 "單筆滿 3,000 元 / 回饋無上限"）
+   - benefit_detail: 優惠內容詳情（簡潔清楚）
+   - registration_url: 官方活動登錄網址（免登錄則留空字串 ""）
+   - start_date: 開始日期 "YYYY-MM-DD"
+   - end_date: 結束日期 "YYYY-MM-DD"
+   - status: "active"
+"""
+
     # 加入重試機制，遇到 429 限流時自動等待再重試
     response = None
     for attempt in range(3):
