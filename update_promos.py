@@ -27,6 +27,9 @@ def is_scheduled_day(today: datetime.date) -> bool:
 def extract_json_array(text: str):
     """從模型回覆中安全擷取 JSON 陣列"""
     cleaned = text.strip()
+    # 移除常見的 markdown 程式碼區塊標記
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*```$", "", cleaned)
     match = re.search(r"\[.*\]", cleaned, re.DOTALL)
     if match:
         return json.loads(match.group(0))
@@ -69,7 +72,16 @@ def fetch_promos_with_gemini(today_str: str) -> list:
         ),
     )
 
-    data = extract_json_array(response.text)
+    if not response.text:
+        raise ValueError("Gemini 未回傳任何文字內容。")
+
+    try:
+        data = extract_json_array(response.text)
+    except Exception as e:
+        print("=== Gemini 原始回覆（解析 JSON 失敗） ===")
+        print(response.text[:1000])
+        raise ValueError(f"JSON 解析失敗: {e}")
+
     if not isinstance(data, list) or len(data) == 0:
         raise ValueError("Gemini 回傳的資料不是有效的非空 JSON 陣列。")
     return data
